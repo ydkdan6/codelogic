@@ -164,13 +164,13 @@ const HeroSection = memo(() => {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative"
+            className="relative z-0"
           >
             <div className="relative z-10">
               <img
                 src="https://images.pexels.com/photos/3184287/pexels-photo-3184287.jpeg?auto=compress&cs=tinysrgb&w=800"
                 alt="Digital Marketing Team"
-                className="rounded-2xl shadow-2xl w-full h-auto object-cover"
+                className="rounded-2xl shadow-2xl w-full h-auto object-cover "
               />
               <div className="absolute inset-0 bg-purple-600/20 rounded-2xl"></div>
             </div>
@@ -179,17 +179,17 @@ const HeroSection = memo(() => {
             <motion.div
               animate={{ y: [0, -10, 0] }}
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-4 -left-4 bg-white p-4 rounded-lg shadow-lg"
+              className="absolute top-4 -left-4 bg-white p-4 rounded-lg shadow-lg z-10"
             >
               <div className="text-sm font-medium text-gray-900 font-montserrat">
-                📈 +150% Growth
+                📈 +100% Problem Solving
               </div>
             </motion.div>
 
             <motion.div
               animate={{ y: [0, 10, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute bottom-4 -right-4 bg-white p-4 rounded-lg shadow-lg"
+              className="absolute bottom-4 -right-4 bg-white p-4 rounded-lg shadow-lg z-10"
             >
               <div className="text-sm font-medium text-gray-900 font-montserrat">
                 ⚡ 24/7 Support
