@@ -12,19 +12,19 @@ const onboardingSteps = [
   {
     id: 1,
     title: 'Welcome to CodeLogic!',
-    description: 'We\'re excited to help you grow your business through strategic social media management and digital marketing.',
+    description: 'We\'re excited to help you turn your vision into realistic solution through our strategic services.',
     icon: Target,
     content: [
-      '🎯 Custom strategy development',
-      '📈 Data-driven growth tactics',
-      '🎨 Professional content creation',
-      '📊 Detailed analytics & reporting'
+      'Custom strategy design',
+      'Data-driven tactics',
+      'Professional Software Development',
+      'Detailed analytics & reporting'
     ]
   },
   {
     id: 2,
     title: 'How It Works',
-    description: 'Our proven 3-step process ensures maximum results for your investment.',
+    description: 'Our proven 3-step process ensures maximum results for your project.',
     icon: Users,
     content: [
       '1. Strategy Call - We discuss your goals and create a custom plan',
@@ -35,13 +35,13 @@ const onboardingSteps = [
   {
     id: 3,
     title: 'Ready to Get Started?',
-    description: 'Book your strategy call and let\'s begin your digital transformation journey.',
+    description: 'Book your strategy call and let\'s begin your vision transformation journey.',
     icon: BarChart3,
     content: [
-      '💰 $3 consultation fee (applied to your project)',
-      '📅 30-minute strategy session',
-      '📋 Custom action plan delivery',
-      '🚀 Project kickoff within 48 hours'
+      '$3 consultation fee (Also accepts payment in Naira)',
+      '30-minute strategy session',
+      'Custom action plan delivery',
+      'Project kickoff within 48 hours'
     ]
   }
 ];
