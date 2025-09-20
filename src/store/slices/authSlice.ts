@@ -106,12 +106,20 @@ const authSlice = createSlice({
   reducers: {
     setUser: (state, action: PayloadAction<User | null>) => {
       state.user = action.payload;
+      // Reset loading when user is set manually (like from auth state change)
+      if (action.payload === null) {
+        state.loading = false;
+        state.profile = null;
+      }
     },
     setProfile: (state, action: PayloadAction<Profile | null>) => {
       state.profile = action.payload;
     },
     clearError: (state) => {
       state.error = null;
+    },
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -143,22 +151,48 @@ const authSlice = createSlice({
         state.error = action.error.message || 'Sign in failed';
       })
       // Sign Out
+      .addCase(signOut.pending, (state) => {
+        state.loading = true;
+      })
       .addCase(signOut.fulfilled, (state) => {
+        state.loading = false;
         state.user = null;
         state.profile = null;
         state.error = null;
       })
-      // Fetch Profile
+      .addCase(signOut.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || 'Sign out failed';
+      })
+      // Fetch Profile - THESE WERE MISSING!
+      .addCase(fetchProfile.pending, (state) => {
+        // Don't set loading to true here if we already have a user
+        // This prevents the loading screen from showing when just fetching profile
+        if (!state.user) {
+          state.loading = true;
+        }
+        state.error = null;
+      })
       .addCase(fetchProfile.fulfilled, (state, action) => {
         state.profile = action.payload;
         state.loading = false;
       })
+      .addCase(fetchProfile.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || 'Failed to fetch profile';
+      })
       // Update Profile
+      .addCase(updateProfile.pending, (state) => {
+        state.error = null;
+      })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.profile = action.payload;
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
+        state.error = action.error.message || 'Failed to update profile';
       });
   },
 });
 
-export const { setUser, setProfile, clearError } = authSlice.actions;
+export const { setUser, setProfile, clearError, setLoading } = authSlice.actions;
 export default authSlice.reducer;

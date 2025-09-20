@@ -11,12 +11,13 @@ import { showNotification } from '../../store/slices/uiSlice';
 import { AppDispatch } from '../../store/store';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
+import { useEffect } from 'react';
 
 const schema = yup.object().shape({
   full_name: yup.string().required('Full name is required'),
   email: yup.string().email('Invalid email').required('Email is required'),
   phone_number: yup.string().required('Phone number is required'),
-  country: yup.string().required('Country is required'),
+  country: yup.string(),
   occupation: yup.string().required('Occupation is required'),
   password: yup.string()
     .min(6, 'Password must be at least 6 characters')
@@ -34,10 +35,22 @@ const SignUp = memo(() => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [detectedCountry, setDetectedCountry] = useState('');
+
+  useEffect(() => {
+    // Auto-detect user's country
+    import('../../lib/payments').then(({ detectUserCountry }) => {
+      detectUserCountry().then(country => {
+        setDetectedCountry(country);
+        setValue('country', country);
+      });
+    });
+  }, []);
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors }
   } = useForm<SignUpFormData>({
     resolver: yupResolver(schema)
@@ -75,7 +88,7 @@ const SignUp = memo(() => {
             <div className="bg-purple-600 p-3 rounded-xl">
               <Zap className="w-6 h-6 text-white" />
             </div>
-            <span className="text-2xl font-bold text-gray-900 font-montserrat">CodeLogic</span>
+            <span className="text-2xl font-bold text-gray-900 font-montserrat">SocialBoost</span>
           </div>
           <h2 className="text-3xl font-bold text-gray-900 font-montserrat">Create Account</h2>
           <p className="mt-2 text-sm text-gray-600 font-montserrat">
@@ -111,7 +124,7 @@ const SignUp = memo(() => {
             <Input
               {...register('country')}
               label="Country"
-              placeholder="Enter your country"
+              placeholder={detectedCountry || "Enter your country"}
               error={errors.country?.message}
             />
 

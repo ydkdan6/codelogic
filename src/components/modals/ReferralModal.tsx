@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -39,11 +39,19 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
     resolver: yupResolver(schema)
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (profile) {
       setReferralLink(`${window.location.origin}/signup?ref=${profile.id}`);
     }
   }, [profile]);
+
+  // Reset form when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      reset();
+      setLoading(false);
+    }
+  }, [isOpen, reset]);
 
   const onSubmit = async (data: ReferralFormData) => {
     if (!profile) return;
@@ -83,18 +91,39 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
     }
   };
 
-  const copyReferralLink = () => {
-    navigator.clipboard.writeText(referralLink);
-    dispatch(showNotification({
-      message: 'Referral link copied to clipboard!',
-      type: 'success'
-    }));
+  const copyReferralLink = async () => {
+    try {
+      await navigator.clipboard.writeText(referralLink);
+      dispatch(showNotification({
+        message: 'Referral link copied to clipboard!',
+        type: 'success'
+      }));
+    } catch (error) {
+      // Fallback for browsers that don't support clipboard API
+      const textArea = document.createElement('textarea');
+      textArea.value = referralLink;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      
+      dispatch(showNotification({
+        message: 'Referral link copied to clipboard!',
+        type: 'success'
+      }));
+    }
+  };
+
+  const handleClose = () => {
+    if (!loading) {
+      onClose();
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title="Refer a Friend"
       size="md"
     >
@@ -104,6 +133,7 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
+            transition={{ delay: 0.1 }}
             className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4"
           >
             <DollarSign className="w-8 h-8 text-purple-600" />
@@ -127,11 +157,14 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
               value={referralLink}
               readOnly
               className="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 font-montserrat text-sm"
+              placeholder={!referralLink ? "Loading..." : ""}
             />
             <Button
+              type="button"
               variant="outline"
               onClick={copyReferralLink}
-              className="flex items-center space-x-1"
+              disabled={!referralLink}
+              className="flex items-center space-x-1 whitespace-nowrap"
             >
               <Copy className="w-4 h-4" />
               <span>Copy</span>
@@ -151,6 +184,7 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
               label="Friend's Name"
               placeholder="Enter their full name"
               error={errors.full_name?.message}
+              disabled={loading}
             />
 
             <Input
@@ -159,13 +193,15 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
               label="Friend's Email"
               placeholder="Enter their email address"
               error={errors.email?.message}
+              disabled={loading}
             />
 
             <div className="flex space-x-3">
               <Button
                 type="button"
                 variant="outline"
-                onClick={onClose}
+                onClick={handleClose}
+                disabled={loading}
                 className="flex-1"
               >
                 Cancel
@@ -173,6 +209,7 @@ const ReferralModal = memo(({ isOpen, onClose }: ReferralModalProps) => {
               <Button
                 type="submit"
                 loading={loading}
+                disabled={loading || !referralLink}
                 className="flex-1 flex items-center justify-center space-x-2"
               >
                 <UserPlus className="w-4 h-4" />

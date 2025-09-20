@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { 
@@ -26,6 +26,7 @@ interface ReferralData {
   commission_paid: boolean;
   created_at: string;
   project_name?: string;
+  project_id?: string;
 }
 
 const ReferralDashboard = memo(() => {
@@ -40,6 +41,12 @@ const ReferralDashboard = memo(() => {
     totalCommission: 0,
     paidCommission: 0
   });
+
+  // Generate referral link using useMemo
+  const referralLink = useMemo(() => {
+    if (!profile?.id) return '';
+    return `${window.location.origin}/signup?ref=${profile.id}`;
+  }, [profile?.id]);
 
   useEffect(() => {
     if (profile) {
@@ -94,7 +101,8 @@ const ReferralDashboard = memo(() => {
   };
 
   const copyReferralLink = () => {
-    const referralLink = `${window.location.origin}/signup?ref=${profile?.id}`;
+    if (!referralLink) return;
+    
     navigator.clipboard.writeText(referralLink);
     dispatch(showNotification({
       message: 'Referral link copied to clipboard!',
@@ -202,14 +210,16 @@ const ReferralDashboard = memo(() => {
         <div className="flex space-x-3">
           <input
             type="text"
-            value={`${window.location.origin}/signup?ref=${profile?.id}`}
+            value={referralLink}
             readOnly
             className="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 font-montserrat"
+            placeholder="Loading referral link..."
           />
           <Button
             onClick={copyReferralLink}
             variant="outline"
             className="flex items-center space-x-2"
+            disabled={!referralLink}
           >
             <Copy className="w-4 h-4" />
             <span>Copy</span>

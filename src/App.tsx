@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store, RootState, AppDispatch } from './store/store';
-import { setUser, fetchProfile } from './store/slices/authSlice';
+import { setUser, fetchProfile, setLoading } from './store/slices/authSlice';
 import { supabase } from './lib/supabase';
 import Layout from './components/layout/Layout';
 import DashboardLayout from './components/dashboard/DashboardLayout';
@@ -11,6 +11,10 @@ import SignUp from './pages/auth/SignUp';
 import SignIn from './pages/auth/SignIn';
 import Onboarding from './pages/Onboarding';
 import ClientDashboard from './pages/client/ClientDashboard';
+import ProjectsPage from './pages/client/ProjectsPage';
+import BookCallPage from './pages/client/BookCallPage';
+import PaymentsPage from './pages/client/PaymentsPage';
+import ContractsPage from './pages/client/ContractsPage';
 import ReferralDashboard from './pages/client/ReferralDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import ClientManagement from './pages/admin/ClientManagement';
@@ -21,73 +25,85 @@ import LoadingSpinner from './components/ui/LoadingSpinner';
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { user, profile, loading } = useSelector((state: RootState) => state.auth);
-  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
-
+    let mounted = true;
+    let isInitialLoad = true;
+    
     const initializeAuth = async () => {
       try {
         // Get initial session
         const { data: { session }, error } = await supabase.auth.getSession();
         
         if (error) {
-          console.error('Error getting session:', error);
+          console.error('Auth session error:', error);
+          return;
         }
-
-        if (isMounted) {
+        
+        if (mounted) {
           dispatch(setUser(session?.user ?? null));
-          
           if (session?.user) {
             try {
               await dispatch(fetchProfile(session.user.id)).unwrap();
             } catch (profileError) {
-              console.error('Error fetching profile:', profileError);
+              console.error('Failed to fetch profile:', profileError);
+              // Consider whether to sign out user or continue with limited functionality
             }
+          } else {
+            // No user, set loading to false
+            dispatch(setLoading(false));
           }
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
       } finally {
-        if (isMounted) {
-          setInitialLoading(false);
-        }
+        isInitialLoad = false;
       }
     };
-
+    
     initializeAuth();
 
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (isMounted) {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (mounted && !isInitialLoad) {
         dispatch(setUser(session?.user ?? null));
         
-        if (session?.user) {
+        // Only fetch profile if it's a sign-in event and we have a user
+        if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
           try {
             await dispatch(fetchProfile(session.user.id)).unwrap();
           } catch (profileError) {
-            console.error('Error fetching profile on auth change:', profileError);
+            console.error('Failed to fetch profile on auth change:', profileError);
           }
         }
       }
     });
 
     return () => {
-      isMounted = false;
+      mounted = false;
       subscription.unsubscribe();
     };
   }, [dispatch]);
 
-  // Show loading spinner during initial auth check or when loading profile
-  if (initialLoading || (user && loading && !profile)) {
+  // Add a timeout fallback to prevent infinite loading
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (loading) {
+        console.warn('Auth loading timeout - this might indicate an issue with auth initialization');
+        // You might want to dispatch an action to force loading to false
+        // or show an error state
+      }
+    }, 10000); // 10 second timeout
+
+    return () => clearTimeout(timeout);
+  }, [loading]);
+
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-gray-600 font-montserrat">Loading...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
       </div>
     );
   }
@@ -98,23 +114,20 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, profile, loading } = useSelector((state: RootState) => state.auth);
   
-  // Show loading if we have a user but no profile yet and still loading
-  if (user && loading && !profile) {
+  // Show loading while auth is still being determined
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-gray-600 font-montserrat">Loading your profile...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
       </div>
     );
   }
-
+  
   if (!user) {
     return <Navigate to="/signin" replace />;
   }
 
-  if (user && profile && !profile.onboarding_completed) {
+  if (profile && !profile.onboarding_completed) {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -124,18 +137,15 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, profile, loading } = useSelector((state: RootState) => state.auth);
   
-  // Show loading if we have a user but no profile yet and still loading
-  if (user && loading && !profile) {
+  // Show loading while auth is still being determined
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-gray-600 font-montserrat">Loading...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <LoadingSpinner size="lg" />
       </div>
     );
   }
-
+  
   if (!user) {
     return <Navigate to="/signin" replace />;
   }
@@ -168,10 +178,10 @@ const App = () => {
                 </ProtectedRoute>
               }>
                 <Route index element={<ClientDashboard />} />
-                <Route path="projects" element={<div className="p-6">Projects Page Coming Soon</div>} />
-                <Route path="book-call" element={<div className="p-6">Book Call Page Coming Soon</div>} />
-                <Route path="payments" element={<div className="p-6">Payments Page Coming Soon</div>} />
-                <Route path="contracts" element={<div className="p-6">Contracts Page Coming Soon</div>} />
+                <Route path="projects" element={<ProjectsPage />} />
+                <Route path="book-call" element={<BookCallPage />} />
+                <Route path="payments" element={<PaymentsPage />} />
+                <Route path="contracts" element={<ContractsPage />} />
                 <Route path="referrals" element={<ReferralDashboard />} />
               </Route>
 
@@ -188,9 +198,6 @@ const App = () => {
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="settings" element={<div className="p-6">Settings Coming Soon</div>} />
               </Route>
-
-              {/* Catch all route - redirect to home */}
-              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </AuthProvider>

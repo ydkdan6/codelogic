@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { motion } from 'framer-motion';
 import { CreditCard, MapPin } from 'lucide-react';
-import { stripePromise, initializePaystackPayment, getPaymentAmount, createMockPayment } from '../../lib/payments';
+import { stripePromise, initializePaystackPayment, getPaymentAmount, createMockPayment, formatCurrency } from '../../lib/payments';
 import { createPayment, updatePayment } from '../../store/slices/paymentSlice';
 import { showNotification } from '../../store/slices/uiSlice';
 import { RootState, AppDispatch } from '../../store/store';
@@ -26,7 +26,7 @@ const PaymentForm = memo(({ onSuccess, onClose }: { onSuccess: () => void; onClo
 
   if (!profile) return null;
 
-  const { amount, currency } = getPaymentAmount(profile.country || '');
+  const { amount, currency, originalAmount } = getPaymentAmount(profile.country || '');
   const isNigerian = profile.country?.toLowerCase().includes('nigeria');
 
   const handleStripePayment = async () => {
@@ -169,10 +169,10 @@ const PaymentForm = memo(({ onSuccess, onClose }: { onSuccess: () => void; onClo
       {/* Payment Amount */}
       <div className="text-center p-4 bg-purple-50 rounded-lg">
         <h3 className="text-2xl font-bold text-purple-600 font-montserrat">
-          {currency} {amount.toLocaleString()}
+          {formatCurrency(amount, currency)}
         </h3>
         <p className="text-sm text-gray-600 font-montserrat">
-          Strategy Call Fee
+          Strategy Call Fee {currency !== 'USD' && `(${formatCurrency(originalAmount, 'USD')} USD equivalent)`}
         </p>
       </div>
 
@@ -254,7 +254,7 @@ const PaymentForm = memo(({ onSuccess, onClose }: { onSuccess: () => void; onClo
           className="flex-1"
         >
           <CreditCard className="w-4 h-4 mr-2" />
-          Pay {currency} {amount.toLocaleString()}
+          Pay {formatCurrency(amount, currency)}
         </Button>
       </div>
     </div>
